@@ -1,5 +1,19 @@
 name: release
 #
+# FORK GUARD — a fork must never publish the upstream package.
+#
+# `dshmarket` on npm belongs to the upstream repository, dsh-market/dsh-market
+# (see `repository` in package.json). npm trusted publishing (OIDC) is bound to
+# THAT repository and THIS workflow filename, so no fork can authenticate: the
+# run would end with `E404 ... you do not have permission`, which reads like a
+# missing package instead of an untrusted publisher. A fork that pushes a v*
+# tag or starts a workflow_dispatch run must therefore not publish anything.
+#
+# The `publish` job below is gated on `github.repository == 'dsh-market/dsh-market'`.
+# On a fork (e.g. Lee2277-t/dsh-market) GitHub reports that job as skipped, so
+# the workflow succeeds, publishes nothing, and creates no Release. Same file,
+# same triggers — the guard is the repository, not the event.
+#
 # Every publish goes through THIS file, and it has to.
 #
 # npm trusted publishing (OIDC) is registered against one repository and one
@@ -38,6 +52,10 @@ permissions:
 
 jobs:
   publish:
+    # Fork guard (see the header): only the upstream repository may publish the
+    # `dshmarket` package. Everywhere else this job is skipped, not failed, so a
+    # fork never gets the misleading E404 from an OIDC token npm does not trust.
+    if: github.repository == 'dsh-market/dsh-market'
     runs-on: ubuntu-latest
     env:
       DEV: ${{ github.event_name == 'workflow_dispatch' }}
